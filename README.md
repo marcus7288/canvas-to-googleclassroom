@@ -43,19 +43,34 @@ All items are created as **Draft** by default so you can review before students 
 
 ## Step 3 — Create OAuth 2.0 credentials
 
+### 3a — Configure the consent screen first (required once)
+
+Before you can create an OAuth client, Google requires a consent screen.
+
+1. In the left menu go to **APIs & Services → OAuth consent screen**.
+2. Under "User Type" choose **External**, then click **Create**.
+3. Fill in the required fields:
+   - **App name** → `Canvas Importer` (or anything you like)
+   - **User support email** → your Google account email
+   - **Developer contact information** → your email again
+4. Click **Save and Continue**.
+5. On the **Scopes** step — leave everything blank, click **Save and Continue**.
+6. On the **Test users** step — click **+ Add users**, enter your own Google account email, click **Add**, then **Save and Continue**.
+7. Click **Back to Dashboard**.
+
+### 3b — Create the OAuth client ID
+
 1. In the left menu go to **APIs & Services → Credentials**.
-2. Click **+ Create Credentials → OAuth client ID**.
-3. If prompted to configure the consent screen:
-   - Click **Configure Consent Screen**.
-   - Choose **External**, click **Create**.
-   - Fill in **App name** (e.g. `Canvas Importer`) and your email, click **Save and Continue** through all steps.
-   - On the **Test users** step, add your own Google account email, then click **Save and Continue**.
-4. Back on the **Create OAuth client ID** screen:
-   - Application type → **Desktop app**
-   - Name → anything (e.g. `canvas-importer-desktop`)
-   - Click **Create**.
-5. Click **Download JSON** on the confirmation dialog.
-6. Rename the downloaded file to `credentials.json` and place it in the same folder as `main.py`.
+2. Click **+ Create Credentials** (blue button near the top) → **OAuth client ID**.
+
+   > If you see "You haven't configured any OAuth clients for this project yet. **Create OAuth client**" — click that **Create OAuth client** link. It goes to the same place.
+
+3. Set **Application type** to **Desktop app**.
+4. Set **Name** to anything (e.g. `canvas-importer-desktop`).
+5. Click **Create**.
+6. A dialog appears — click **Download JSON**.
+7. Rename the downloaded file to `credentials.json`.
+8. Move `credentials.json` into the same folder as `main.py`.
 
 ---
 
