@@ -66,7 +66,7 @@ def main() -> None:
             print("\n[DRY RUN] No files written.")
             return
 
-        exporter = HTMLExporter(course, output_dir=args.output_dir)
+        exporter = HTMLExporter(course, output_dir=args.output_dir, imscc_path=args.imscc_file)
         out_path = exporter.export()
         print(f"\nHTML package written to:\n  {out_path}")
         print("\nOpen index.html in that folder to browse your course.")
