@@ -1,180 +1,208 @@
-# Canvas to Google Classroom Importer
+# Canvas to Google Classroom — Step-by-Step Guide
 
-Import a Canvas course export (`.imscc`) into Google Classroom in minutes.
+This tool reads a Canvas course export file (`.imscc`) and produces a folder of
+HTML files organised by module. Open the folder in your browser to see all your
+course content — assignments, discussions, quizzes, pages, and links — neatly
+laid out so you can recreate the course in Google Classroom.
+
+**No Google account setup. No API keys. No internet connection needed to run it.**
 
 ---
 
-## What gets imported
+## What you need before you start
 
-| Canvas | Google Classroom |
+| Requirement | How to check |
 |---|---|
-| Course title & description | New course (or appended to an existing one) |
-| Modules | Topics |
-| Assignments (title, description, due date, points) | Assignments (CourseWork) |
-| Discussions | Short-answer questions (CourseWork) |
-| Quizzes | Assignments with a note to re-create questions in Google Forms |
-| Pages / Wiki content | Materials |
-| External URLs | Materials with link |
-
-All items are created as **Draft** by default so you can review before students see them.
+| Python 3.8 or newer | Open a terminal and run `python --version` |
+| The project files | Download or clone this repository |
+| Your Canvas `.imscc` export file | See Step 1 below |
 
 ---
 
 ## Step 1 — Export your course from Canvas
 
-1. Log in to Canvas and open the course you want to export.
+1. Log in to Canvas and open the course you want to move.
 2. Click **Settings** in the left sidebar.
-3. Scroll down and click **Export Course Content**.
-4. Select **Common Cartridge 1.1** (the `.imscc` format).
+3. Scroll down to the bottom and click **Export Course Content**.
+4. Under "Export Type" select **Common Cartridge 1.1**.
 5. Click **Create Export**.
-6. When the export finishes, click **Download** to save the `.imscc` file to your computer.
+6. Wait for the export to finish (you may get an email when it's ready).
+7. Click **Download** and save the `.imscc` file somewhere you can find it
+   (for example, your Desktop).
 
 ---
 
-## Step 2 — Enable the Google Classroom API
+## Step 2 — Download the project files
 
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/).
-2. Click **Select a project** → **New Project**, give it a name (e.g. `canvas-importer`), click **Create**.
-3. In the left menu go to **APIs & Services → Library**.
-4. Search for **Google Classroom API** and click it.
-5. Click **Enable**.
+**Option A — Download as a ZIP (no Git required)**
 
----
+1. Go to the repository page on GitHub.
+2. Click the green **Code** button → **Download ZIP**.
+3. Unzip the downloaded file.
+4. You will have a folder called `canvas-to-googleclassroom` (or similar).
 
-## Step 3 — Create OAuth 2.0 credentials
+**Option B — Clone with Git**
 
-### 3a — Configure the consent screen first (required once)
-
-Before you can create an OAuth client, Google requires a consent screen.
-
-1. In the left menu go to **APIs & Services → OAuth consent screen**.
-2. Under "User Type" choose **External**, then click **Create**.
-3. Fill in the required fields:
-   - **App name** → `Canvas Importer` (or anything you like)
-   - **User support email** → your Google account email
-   - **Developer contact information** → your email again
-4. Click **Save and Continue**.
-5. On the **Scopes** step — leave everything blank, click **Save and Continue**.
-6. On the **Test users** step — click **+ Add users**, enter your own Google account email, click **Add**, then **Save and Continue**.
-7. Click **Back to Dashboard**.
-
-### 3b — Create the OAuth client ID
-
-1. In the left menu go to **APIs & Services → Credentials**.
-2. Click **+ Create Credentials** (blue button near the top) → **OAuth client ID**.
-
-   > If you see "You haven't configured any OAuth clients for this project yet. **Create OAuth client**" — click that **Create OAuth client** link. It goes to the same place.
-
-3. Set **Application type** to **Desktop app**.
-4. Set **Name** to anything (e.g. `canvas-importer-desktop`).
-5. Click **Create**.
-6. A dialog appears — click **Download JSON**.
-7. Rename the downloaded file to `credentials.json`.
-8. Move `credentials.json` into the same folder as `main.py`.
+```bash
+git clone https://github.com/marcus7288/canvas-to-googleclassroom.git
+```
 
 ---
 
-## Step 4 — Install Python and dependencies
+## Step 3 — Open a terminal in the project folder
 
-You need **Python 3.8 or newer**.  
-Check your version: `python --version`
+**Mac**
+1. Open **Finder** and navigate to the `canvas-to-googleclassroom` folder.
+2. Right-click the folder → **New Terminal at Folder**.
 
-Install the required libraries:
+**Windows**
+1. Open **File Explorer** and navigate to the `canvas-to-googleclassroom` folder.
+2. Click the address bar at the top, type `cmd`, and press **Enter**.
+
+**Linux**
+```bash
+cd canvas-to-googleclassroom
+```
+
+All commands below are typed into this terminal window.
+
+---
+
+## Step 4 — Install Python dependencies
+
+Run this command once to install the required libraries:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> **Tip:** Use a virtual environment to keep things tidy:
-> ```bash
-> python -m venv .venv
-> source .venv/bin/activate   # Mac / Linux
-> .venv\Scripts\activate      # Windows
-> pip install -r requirements.txt
-> ```
+If `pip` is not found, try:
+
+```bash
+pip3 install -r requirements.txt
+```
+
+You should see a list of packages being installed. This only needs to be done
+once.
 
 ---
 
-## Step 5 — Preview the import (dry run)
+## Step 5 — Preview your course (optional but recommended)
 
-Before touching Google Classroom, run a preview to see what will be imported:
+Run the tool with `--dry-run` to see what it found in your export file before
+writing anything:
 
 ```bash
-python main.py my_course_export.imscc --dry-run
+python main.py "course_export.imscc" --dry-run
 ```
 
-Example output:
+Replace `course_export.imscc` with the actual path to your file. If your file
+is on the Desktop, that looks like:
+
+**Mac / Linux:**
+```bash
+python main.py ~/Desktop/course_export.imscc --dry-run
 ```
-Parsing .imscc file …
+
+**Windows:**
+```cmd
+python main.py %USERPROFILE%\Desktop\course_export.imscc --dry-run
+```
+
+You will see a summary like this:
+
+```
+Parsing course_export.imscc …
 
 Course : Introduction to Biology
   Modules     : 4
   Assignments : 12
   Discussions : 6
-  Quizzes     : 4
+  Quizzes     : 3
   Pages       : 18
-  Links       : 3
+  Links       : 5
 
-[DRY RUN] No changes made to Google Classroom.
+[DRY RUN] No files written.
+```
+
+If everything looks right, move on to Step 6.
+
+---
+
+## Step 6 — Generate the HTML package
+
+Run the same command without `--dry-run`:
+
+**Mac / Linux:**
+```bash
+python main.py ~/Desktop/course_export.imscc
+```
+
+**Windows:**
+```cmd
+python main.py %USERPROFILE%\Desktop\course_export.imscc
+```
+
+The tool will print where it saved the files:
+
+```
+Parsing course_export.imscc …
+
+Course : Introduction to Biology
+  Modules     : 4
+  Assignments : 12
+  Discussions : 6
+  Quizzes     : 3
+  Pages       : 18
+  Links       : 5
+
+HTML package written to:
+  /Users/yourname/canvas-to-googleclassroom/Introduction_to_Biology
+
+Open index.html in that folder to browse your course.
+```
+
+By default the output folder is created inside the project directory. To save
+it somewhere else, add `--output-dir`:
+
+```bash
+# Save to your Desktop
+python main.py ~/Desktop/course_export.imscc --output-dir ~/Desktop
 ```
 
 ---
 
-## Step 6 — Run the import
+## Step 7 — Open the HTML package in your browser
 
-```bash
-python main.py my_course_export.imscc
-```
+1. Open **Finder** (Mac) or **File Explorer** (Windows).
+2. Navigate to the output folder (e.g. `Introduction_to_Biology`).
+3. Double-click **index.html**.
 
-**On first run** your browser will open and ask you to sign in with your Google account and grant the app permission to manage your Classroom courses.  
-After you approve, a `token.json` file is saved locally — you won't need to sign in again for future imports.
+Your course opens in your default web browser. You will see:
 
-The tool will print progress as it creates the course, topics, and content items.
-
----
-
-## Step 7 — Review and publish in Google Classroom
-
-1. Open [Google Classroom](https://classroom.google.com/).
-2. Find the newly created course.
-3. Click **Classwork** — all imported items appear there as **Drafts**.
-4. Review each item. Edit descriptions, attach files, or adjust due dates as needed.
-5. When ready, select items and click **Post** (or click the three-dot menu → **Post**).
+- A **course overview page** listing all modules as clickable cards.
+- **Module pages** showing every item in that module with colour-coded labels
+  (green = Assignment, blue = Discussion, orange = Quiz, purple = Page, teal = Link).
+- **Individual item pages** showing the full content — description, due date,
+  point value — with Previous / Next navigation between items.
 
 ---
 
-## Common options
+## Step 8 — Use it to set up Google Classroom
 
-### Import into an existing course
+With the HTML package open in your browser, set up your Google Classroom course
+alongside it:
 
-If you already have a course in Google Classroom and want to add content to it, find the course ID from its URL (`https://classroom.google.com/c/COURSE_ID_HERE`) and pass it:
-
-```bash
-python main.py my_course_export.imscc --course-id 1234567890
-```
-
-### Publish items immediately (skip Draft)
-
-```bash
-python main.py my_course_export.imscc --publish
-```
-
-### Show every item as it's created
-
-```bash
-python main.py my_course_export.imscc --verbose
-```
-
-### All options at once
-
-```bash
-python main.py my_course_export.imscc \
-  --credentials credentials.json \
-  --token token.json \
-  --course-id 1234567890 \
-  --publish \
-  --verbose
-```
+1. Go to [classroom.google.com](https://classroom.google.com) and create a new
+   course with the same name.
+2. Create **Topics** in Classroom that match each module shown on the index page.
+3. For each assignment, open the item page in your browser, then create a
+   matching assignment in Classroom — copy the title, description, due date, and
+   point value.
+4. For quizzes, create an assignment in Classroom and attach a new
+   **Google Form** for the questions.
+5. For pages, create a **Material** in Classroom and paste the content.
+6. For external links, create a **Material** in Classroom and add the URL.
 
 ---
 
@@ -182,17 +210,31 @@ python main.py my_course_export.imscc \
 
 | Problem | Fix |
 |---|---|
-| `credentials.json not found` | Make sure the file is in the same folder as `main.py` and is named exactly `credentials.json`. |
-| Browser sign-in page says "App not verified" | Click **Advanced → Go to canvas-importer (unsafe)**. This is normal for personal/test apps that haven't been submitted for Google review. |
-| `403 Forbidden` from the API | Make sure you enabled the **Google Classroom API** in Step 2 and that your Google account has Teacher or Owner access to the course. |
-| Items import but don't appear in Classroom | They were created as **Drafts**. Go to Classwork, look for the draft indicator, and post them. |
-| Quiz questions are missing | The Classroom API does not support quiz questions. The tool creates a placeholder assignment. Re-create the questions in **Google Forms** and attach the form to the assignment. |
-| `token.json` is rejected after a long time | Delete `token.json` and run the tool again to re-authenticate. |
+| `python: command not found` | Try `python3` instead of `python` |
+| `pip: command not found` | Try `pip3` or `python -m pip` |
+| `ModuleNotFoundError` | Make sure you ran `pip install -r requirements.txt` in Step 4 |
+| `FileNotFoundError: course_export.imscc` | Check the path to your file — use the full path if needed |
+| Output folder already exists | Delete or rename the old folder and run again |
+| Pages show no content | The page may have used Canvas-specific embedded files that are stored separately in Canvas and were not included in the export |
 
 ---
 
-## Security notes
+## Output folder structure
 
-- `credentials.json` and `token.json` contain sensitive OAuth data. **Never commit them to git** — they are already listed in `.gitignore`.
-- The tool only requests the minimum Classroom scopes it needs (create courses, topics, coursework, and materials).
-- No student data is read or written.
+```
+Introduction_to_Biology/
+├── index.html                     ← Start here — course overview
+├── assets/
+│   └── style.css
+├── 01_Week_1_Cells/
+│   ├── index.html                 ← Module item list
+│   ├── 01_Cell_Diagram_Essay.html
+│   ├── 02_What_is_Life.html
+│   └── 03_Cell_Structure_Overview.html
+├── 02_Week_2_Genetics/
+│   ├── index.html
+│   ├── 01_Genetics_Quiz.html
+│   └── 02_Khan_Academy_Link.html
+└── 99_Uncategorized/              ← Items not assigned to a module (if any)
+    └── index.html
+```
