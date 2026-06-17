@@ -2,44 +2,30 @@
 """
 canvas-to-googleclassroom
 =========================
-Import an IMS Common Cartridge (.imscc) Canvas export into Google Classroom.
+Convert a Canvas .imscc export into a browsable HTML reference package.
 
 Quick start
 -----------
-1. Install dependencies:
-       pip install -r requirements.txt
+    pip install -r requirements.txt
+    python main.py course_export.imscc
 
-2. Enable the Google Classroom API and download OAuth 2.0 credentials:
-   - Go to https://console.cloud.google.com/
-   - Create a project → Enable "Google Classroom API"
-   - APIs & Services → Credentials → Create OAuth client ID (Desktop app)
-   - Download the JSON file and save it as  credentials.json
-
-3. Run the importer:
-       python main.py course_export.imscc
-
-   On the first run your browser opens for a one-time Google sign-in.
-   Subsequent runs reuse the cached token.json.
+This generates a folder of HTML files organised by module that you can open
+in any browser and use as a reference while setting up your Google Classroom
+course manually.
 
 Options
 -------
-  --credentials PATH   OAuth credentials file  [default: credentials.json]
-  --token PATH         Cached token file        [default: token.json]
-  --course-id ID       Import into an existing course instead of creating one
-  --publish            Publish items immediately (default: create as DRAFT)
-  --dry-run            Parse the file and show a summary without calling the API
-  --verbose            Print each created item
+  --output-dir DIR     Where to write the HTML package  [default: current directory]
+  --dry-run            Parse the file and show a summary without writing anything
 """
 
 import argparse
 import sys
 
-from canvas_importer.importer import CanvasToClassroomImporter
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Import a Canvas .imscc export into Google Classroom.",
+        description="Convert a Canvas .imscc export to a local HTML reference package.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
@@ -48,53 +34,43 @@ def main() -> None:
         help="Path to the Canvas .imscc export file",
     )
     parser.add_argument(
-        "--credentials",
-        default="credentials.json",
-        metavar="PATH",
-        help="OAuth 2.0 credentials JSON from Google Cloud Console  [default: credentials.json]",
-    )
-    parser.add_argument(
-        "--token",
-        default="token.json",
-        metavar="PATH",
-        help="Cached OAuth token file  [default: token.json]",
-    )
-    parser.add_argument(
-        "--course-id",
-        metavar="ID",
-        default=None,
-        help="Import into an existing Google Classroom course (by course ID)",
-    )
-    parser.add_argument(
-        "--publish",
-        action="store_true",
-        help="Publish all imported items immediately (default: DRAFT)",
+        "--output-dir",
+        default=".",
+        metavar="DIR",
+        help="Directory to write the HTML package into  [default: current directory]",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Parse the .imscc file and print a summary without calling the API",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="Print each created item",
+        help="Parse the .imscc file and print a summary without writing any files",
     )
 
     args = parser.parse_args()
 
-    importer = CanvasToClassroomImporter(
-        imscc_path=args.imscc_file,
-        credentials_path=args.credentials,
-        token_path=args.token,
-        course_id=args.course_id,
-        publish=args.publish,
-        dry_run=args.dry_run,
-        verbose=args.verbose,
-    )
-
     try:
-        importer.run()
+        from canvas_importer.parser import IMSCCParser
+        from canvas_importer.html_exporter import HTMLExporter
+
+        print(f"Parsing {args.imscc_file} …")
+        course = IMSCCParser(args.imscc_file).parse()
+
+        print(f"\nCourse : {course.info.title}")
+        print(f"  Modules     : {len(course.modules)}")
+        print(f"  Assignments : {len(course.assignments)}")
+        print(f"  Discussions : {len(course.discussions)}")
+        print(f"  Quizzes     : {len(course.quizzes)}")
+        print(f"  Pages       : {len(course.pages)}")
+        print(f"  Links       : {len(course.external_urls)}")
+
+        if args.dry_run:
+            print("\n[DRY RUN] No files written.")
+            return
+
+        exporter = HTMLExporter(course, output_dir=args.output_dir)
+        out_path = exporter.export()
+        print(f"\nHTML package written to:\n  {out_path}")
+        print("\nOpen index.html in that folder to browse your course.")
+
     except FileNotFoundError as exc:
         print(f"\nError: {exc}", file=sys.stderr)
         sys.exit(1)

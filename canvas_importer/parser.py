@@ -299,8 +299,6 @@ class IMSCCParser:
             if not description:
                 html_path = name.replace("assignment_settings.xml", f"{identifier}.html")
                 description = _read_text(self._zf, html_path)
-            description = _html_to_text(description)
-
             mod_id, pos = item_map.get(identifier, (None, 0))
             assignments.append(
                 Assignment(
@@ -337,7 +335,6 @@ class IMSCCParser:
 
             title = _text(root, "title") or "(Untitled Discussion)"
             description = _text(root, "text") or _text(root, "message") or ""
-            description = _html_to_text(description)
 
             mod_id, pos = item_map.get(identifier, (None, 0))
             discussions.append(
@@ -375,7 +372,6 @@ class IMSCCParser:
 
             title = _text(root, "title") or "(Untitled Quiz)"
             description = _text(root, "description") or ""
-            description = _html_to_text(description)
             due_at = _text(root, "due_at") or None
             pts_raw = _text(root, "points_possible")
             points_possible = float(pts_raw) if pts_raw else None
@@ -429,7 +425,7 @@ class IMSCCParser:
                 if m:
                     title = m.group(1).strip()
 
-            content = _html_to_text(html)
+            content = html  # preserve full HTML for the exporter
             mod_id, pos = item_map.get(identifier, (None, 0))
             pages.append(
                 Page(
